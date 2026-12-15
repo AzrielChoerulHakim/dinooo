@@ -1,4 +1,5 @@
 import {fresh,jump,step,score,format} from './core.mjs';
+import {drawDino,poseFor} from './sprite.mjs';
 function suite(api){
  const {fresh,jump,step,score,format}=api;
  const checks=[
@@ -16,6 +17,22 @@ function suite(api){
  ];
  return checks.map(([name,fn])=>{try{return {name,pass:!!fn()}}catch{return {name,pass:false}}});
 }
-const results=suite({fresh,jump,step,score,format});
+function gaitSuite(drawDino,poseFor){
+ function raster(phase){const pixels=new Set();drawDino({fillStyle:"",fillRect(x,y,w,h){for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++)pixels.add(i+","+j)}},0,0,1,"#333",phase);return pixels}
+ const feet=p=>[...p].filter(x=>x.endsWith(",14")).map(x=>Number(x.split(",")[0])).sort((a,b)=>a-b);
+ const rows=p=>[...p].map(x=>Number(x.split(",")[1]));
+ const checks=[
+ ["grounded feet never extend below sprite",()=>[1,2,3,4].every(f=>Math.max(...rows(raster(f)))===14)],
+ ["left support and right support alternate",()=>feet(raster(1)).every(x=>x<=5)&&feet(raster(3)).every(x=>x>=7)],
+ ["four unique silhouettes",()=>new Set([1,2,3,4].map(f=>[...raster(f)].sort().join(";"))).size===4],
+ ["jump tucks both feet above ground",()=>Math.max(...rows(raster(5)))===13],
+ ["idle keeps both feet grounded",()=>feet(raster(0)).some(x=>x<=5)&&feet(raster(0)).some(x=>x>=7)],
+ ["running phase cycles with distance",()=>[0,22,44,66,88].map(distance=>poseFor({distance,y:0},"running")).join(",")==="1,2,3,4,1"],
+ ["airborne pose independent of run cycle",()=>poseFor({distance:50,y:12},"running")===5],
+ ["death freezes in idle pose",()=>poseFor({distance:50,y:12},"dead")===0]
+ ];
+ return checks.map(([name,fn])=>{try{return {name,pass:!!fn()}}catch{return {name,pass:false}}});
+}
+const results=[...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
 for(const r of results)console.log((r.pass?'PASS ':'FAIL ')+r.name);
 if(results.some(r=>!r.pass))process.exitCode=1;

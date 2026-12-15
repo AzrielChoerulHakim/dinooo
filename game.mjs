@@ -1,30 +1,9 @@
 import {fresh,jump,step,score,format} from './core.mjs';
+import {drawDino as dino,poseFor} from './sprite.mjs';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
 const W=480,H=220,ground=174;
 const paper='#f2f0e5',ink='#343c30',rust='#a14e32';
-const sprite=[
-'0000000001111110',
-'0000000011111111',
-'0000000011011111',
-'0000000011111111',
-'0000000011100000',
-'0000000011111100',
-'1000000111100000',
-'1100001111111000',
-'1110011111100000',
-'0111111111100000',
-'0011111111000000',
-'0001111110000000',
-'0000110110000000',
-'0000110010000000',
-'0000110011000000'];
-function dino(g,x,y,scale,color,phase=0,dead=false){
- g.fillStyle=color;
- sprite.forEach((line,row)=>[...line].forEach((p,col)=>{if(p==='1')g.fillRect(x+col*scale,y+row*scale,scale,scale)}));
- if(phase){g.fillStyle=color;g.fillRect(x+(phase===1?4:7)*scale,y+15*scale,3*scale,scale)}
- if(dead){g.fillStyle=rust;g.fillRect(x+10*scale,y+2*scale,scale,scale)}
-}
 let state=fresh(),mode='ready',best=0,last=0,acc=0;
 try{best=Math.max(0,Number(localStorage.getItem('dinooo.best'))||0)}catch{}
 $('best').textContent=format(best);
@@ -39,7 +18,7 @@ function draw(){
  ctx.fillStyle=dim;for(let i=0;i<13;i++){let x=((i*46-state.distance*.38)%600+600)%600-40;let y=162-(i*11)%19;ctx.fillRect(x,y,25,174-y);ctx.fillRect(x+5,y-3,12,3)}
  ctx.fillStyle=fg;ctx.fillRect(0,ground,W,1);
  for(let i=0;i<25;i++){const x=((i*31-state.distance)%780+780)%780;ctx.fillRect(x,ground+8+i%4*4,3+i%5,1)}
- dino(ctx,48,ground-30-Math.round(state.y),2,fg,mode==='running'&&state.y===0?1+Math.floor(state.distance/14)%2:0,state.dead);
+ dino(ctx,48,ground-30-Math.round(state.y),2,fg,poseFor(state,mode),state.dead);
  for(const o of state.obstacles){ctx.fillStyle=fg;const x=Math.round(o.x),y=ground-o.h;ctx.fillRect(x+Math.floor(o.w/2)-2,y,5,o.h);ctx.fillRect(x,y+7,4,Math.max(5,o.h/2));ctx.fillRect(x,y+Math.floor(o.h/2),o.w/2,3);ctx.fillRect(x+o.w-4,y+4,4,Math.max(5,o.h/2));ctx.fillRect(x+o.w/2,y+Math.floor(o.h/2)-3,o.w/2,3)}
 }
 function setMessage(show,text,label){$('message').hidden=!show;$('status').textContent=text;$('play').firstChild.textContent=label+' '}
