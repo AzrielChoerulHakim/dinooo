@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
 import {arenaFor} from './layout.mjs';
 import {createSfx,crossedMilestone} from './audio.mjs';
+import {copyAddress} from './links.mjs';
 const portrait=matchMedia('(max-width:600px) and (orientation:portrait)');
 let W=480,H=220,ground=174,camera=0;
 const paper='#f2f0e5',ink='#343c30',rust='#a14e32';
@@ -45,9 +46,10 @@ $('jump-pad').addEventListener('click',()=>{action();canvas.focus({preventScroll
 portrait.addEventListener('change',syncArena);
 if(typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>{if(portrait.matches)syncArena()}).observe($('stage'));}else{window.addEventListener('resize',syncArena);}
 document.addEventListener('visibilitychange',()=>{last=0;acc=0});
-function card(){const c=document.createElement('canvas');c.width=1080;c.height=720;const g=c.getContext('2d');g.fillStyle=paper;g.fillRect(0,0,1080,720);g.fillStyle=ink;g.font='bold 45px monospace';g.fillText('dinooo.',60,85);g.textAlign='right';g.font='24px monospace';g.fillText('$DINOOO',1020,82);g.textAlign='center';dino(g,476,118,8,ink);g.font='bold 26px monospace';g.fillText('I SURVIVED',540,322);g.font='bold 130px monospace';g.fillText(format(score(state)),540,459);g.font='28px monospace';g.fillText('BEAT MY SCORE.',540,512);g.fillStyle=rust;g.fillRect(60,558,960,3);g.font='bold 45px monospace';g.fillText('JUST JUMP.',540,628);g.fillStyle=ink;g.font='20px monospace';g.fillText(location.host+location.pathname,540,672);return c}
+function card(){const c=document.createElement('canvas');c.width=1080;c.height=720;const g=c.getContext('2d');g.fillStyle=paper;g.fillRect(0,0,1080,720);g.fillStyle=ink;g.font='bold 45px monospace';g.fillText('dinooo.',60,85);g.textAlign='right';g.font='24px monospace';g.fillText('$DINOOO',1020,82);g.textAlign='center';dino(g,476,118,8,ink);g.font='bold 26px monospace';g.fillText('I SURVIVED',540,322);g.font='bold 130px monospace';g.fillText(format(score(state)),540,459);g.font='28px monospace';g.fillText('BEAT MY SCORE.',540,512);g.fillStyle=rust;g.fillRect(60,558,960,3);g.font='bold 45px monospace';g.fillText('JUST JUMP.',540,628);g.fillStyle=ink;g.font='20px monospace';g.fillText('dinooo-justjump.vercel.app',540,672);return c}
 function blob(){return new Promise((resolve,reject)=>card().toBlob(b=>b?resolve(b):reject(new Error('PNG export failed')),'image/png'))}
 function save(b,name){const url=URL.createObjectURL(b);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 async function exportScore(share){if(mode!=='dead')return;const n=score(state),name='dinooo-'+format(n)+'.png';try{const b=await blob();const f=new File([b],name,{type:'image/png'});if(share&&navigator.share&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:'Dinooo — Just Jump.',text:'I survived '+n+' points. Beat my score!'});return}catch(e){if(e.name==='AbortError')return}}save(b,name);$('notice').textContent='Score card saved. Share it anywhere.'}catch{$('notice').textContent='Could not export score. Try again.'}}
 $('save').addEventListener('click',()=>exportScore(false));$('share').addEventListener('click',()=>exportScore(true));
+$('copy-ca').addEventListener('click',async()=>{const field=$('contract'),button=$('copy-ca');const copied=await copyAddress(field.value,navigator.clipboard,()=>{field.focus();field.select();field.setSelectionRange(0,field.value.length);return document.execCommand('copy')});button.textContent=copied?'COPIED':'SELECTED';$('copy-status').textContent=copied?'Contract address copied.':'Select and copy the contract address manually.';if(!copied){field.focus();field.select()}setTimeout(()=>{button.textContent='COPY'},1800)});
 syncArena();requestAnimationFrame(loop);

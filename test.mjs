@@ -2,6 +2,8 @@ import {fresh,jump,step,score,format} from './core.mjs';
 import {drawDino,poseFor} from './sprite.mjs';
 import {arenaFor} from './layout.mjs';
 import {createSfx,soundPattern,crossedMilestone} from './audio.mjs';
+import {copyAddress} from './links.mjs';
+import {readFileSync} from 'node:fs';
 function suite(api){
  const {fresh,jump,step,score,format}=api;
  const checks=[
@@ -68,6 +70,21 @@ function audioSuite(api){
  ];return checks.map(([name,f])=>{try{return{name,pass:!!f()}}catch{return{name,pass:false}}});
  function fakeAudio(){const events=[],gains=[];const param=()=>({value:0,setValueAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v},cancelScheduledValues(){}});const factory=()=>({state:"running",currentTime:1,destination:{},createGain(){const n={gain:param(),connect(){},disconnect(){}};gains.push(n);return n},createOscillator(){return{frequency:param(),connect(){},disconnect(){},start(t){events.push(t)},stop(){}}}});return{factory,events,master:()=>gains[0]}}
 }
-const results=[...audioSuite({createSfx,soundPattern,crossedMilestone}),...mobileSuite(arenaFor),...viewportSuite({arenaFor}),...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
+function linkChecks(h){return [
+["full exact contract shown",h.includes('value="WYkbgr7JexnTvknR8URdCp1mTZeZePbKGuNXe6Apump"')],
+["correct Pump.fun destination",h.includes('href="https://pump.fun/coin/WYkbgr7JexnTvknR8URdCp1mTZeZePbKGuNXe6Apump"')],
+["correct X destination",h.includes('href="https://x.com/dinooojustjump"')],
+["obsolete launch label removed",!h.includes("NOT LAUNCHED")],
+["copy control and readonly address",h.includes('id="copy-ca"')&&h.includes('id="contract"')&&h.includes("readonly")],
+["external links isolated", (h.match(/rel="noopener noreferrer"/g)||[]).length>=2]
+].map(([name,pass])=>({name,pass}))}
+async function clipboardSuite(copyAddress){
+ const value='WYkbgr7JexnTvknR8URdCp1mTZeZePbKGuNXe6Apump';let written='',fallbackCalled=false;
+ const success=await copyAddress(value,{writeText:async v=>{written=v}},()=>{fallbackCalled=true;return true});
+ const fallback=await copyAddress(value,{writeText:async()=>{throw Error('denied')}},()=>true);
+ const failed=await copyAddress(value,null,()=>false);
+ return [{name:'clipboard writes exact full mint',pass:success&&written===value&&!fallbackCalled},{name:'denied clipboard uses fallback',pass:fallback},{name:'failed fallback reports failure',pass:!failed}];
+}
+const results=[...linkChecks(readFileSync(new URL('./index.html',import.meta.url),'utf8')),...await clipboardSuite(copyAddress),...audioSuite({createSfx,soundPattern,crossedMilestone}),...mobileSuite(arenaFor),...viewportSuite({arenaFor}),...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
 for(const r of results)console.log((r.pass?'PASS ':'FAIL ')+r.name);
 if(results.some(r=>!r.pass))process.exitCode=1;

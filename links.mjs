@@ -1,0 +1,1 @@
+export async function copyAddress(value,clipboard,fallback){try{if(!clipboard?.writeText)throw Error("clipboard unavailable");await clipboard.writeText(value);return true}catch{try{return !!fallback()}catch{return false}}}
