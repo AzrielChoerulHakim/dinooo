@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f0e5"><meta name="description" content="A tiny dinosaur. An endless desert. Just jump.">
+<title>Dinooo — Just Jump.</title><link rel="icon" href="dino.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header><a href="./" class="wordmark" aria-label="Dinooo home">dinooo<span>.</span></a><span class="edition">EST. BEFORE INTERNET</span></header>
+<section class="game" aria-label="Dinooo endless runner">
+<div class="heading"><h1>Just jump<span>.</span></h1><div class="scores"><span>BEST <b id="best">000000</b></span><span>SCORE <b id="score">000000</b></span></div></div>
+<div class="stage" id="stage"><canvas id="game" width="480" height="220" tabindex="0" aria-label="Game. Press space or tap to jump."></canvas><div id="message" class="message"><span id="status">THE DESERT IS WAITING.</span><button id="play" type="button">START RUN <span aria-hidden="true">↗</span></button></div></div>
+<div class="controls"><span id="hint">SPACE / TAP TO JUMP</span><div class="actions" id="actions" hidden><button id="save" type="button">SAVE SCORE ↓</button><button id="share" type="button">SHARE ↗</button></div></div>
+<p id="notice" role="status" aria-live="polite"></p>
+</section>
+<footer><span>NO INTERNET REQUIRED. JUST LEGS.*</span><span id="token"> $DINOOO · NOT LAUNCHED</span><span class="footnote">*AFTER LOADING.</span></footer>
+</main><script type="module" src="game.mjs"></script>
+</body></html>
