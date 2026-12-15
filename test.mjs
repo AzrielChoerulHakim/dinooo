@@ -1,5 +1,6 @@
 import {fresh,jump,step,score,format} from './core.mjs';
 import {drawDino,poseFor} from './sprite.mjs';
+import {arenaFor} from './layout.mjs';
 function suite(api){
  const {fresh,jump,step,score,format}=api;
  const checks=[
@@ -33,6 +34,13 @@ function gaitSuite(drawDino,poseFor){
  ];
  return checks.map(([name,fn])=>{try{return {name,pass:!!fn()}}catch{return {name,pass:false}}});
 }
-const results=[...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
+function viewportSuite({arenaFor}){return [
+["portrait larger character",()=>arenaFor(true).width<arenaFor(false).width],
+["portrait taller arena",()=>arenaFor(true).height>arenaFor(false).height],
+["desktop unchanged",()=>JSON.stringify(arenaFor(false))===JSON.stringify({width:480,height:220,ground:174})],
+["portrait jump and ground room",()=>arenaFor(true).ground>190&&arenaFor(true).height-arenaFor(true).ground>=45],
+["portrait warning distance",()=> (arenaFor(true).width-78)/365>=.75]
+].map(([name,fn])=>({name,pass:fn()}))}
+const results=[...viewportSuite({arenaFor}),...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
 for(const r of results)console.log((r.pass?'PASS ':'FAIL ')+r.name);
 if(results.some(r=>!r.pass))process.exitCode=1;
