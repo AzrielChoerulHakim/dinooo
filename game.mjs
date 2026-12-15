@@ -3,12 +3,19 @@ import {drawDino as dino,poseFor} from './sprite.mjs';
 const $=id=>document.getElementById(id);
 const canvas=$('game'),ctx=canvas.getContext('2d');
 import {arenaFor} from './layout.mjs';
+import {createSfx,crossedMilestone} from './audio.mjs';
 const portrait=matchMedia('(max-width:600px) and (orientation:portrait)');
 let W=480,H=220,ground=174,camera=0;
 const paper='#f2f0e5',ink='#343c30',rust='#a14e32';
 let state=fresh(),mode='ready',best=0,last=0,acc=0;
 try{best=Math.max(0,Number(localStorage.getItem('dinooo.best'))||0)}catch{}
 $('best').textContent=format(best);
+let muted=false;try{muted=localStorage.getItem('dinooo.muted')==='1'}catch{}
+const sfx=createSfx(()=>{const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;return Audio?new Audio():null},muted);
+function soundUI(){const b=$('sound');b.textContent=sfx.isMuted()?'SFX OFF':'SFX ON';b.setAttribute('aria-pressed',String(sfx.isMuted()));b.setAttribute('aria-label',sfx.isMuted()?'Unmute sound effects':'Mute sound effects')}
+soundUI();
+$('sound').addEventListener('click',()=>{sfx.setMuted(!sfx.isMuted());soundUI();try{localStorage.setItem('dinooo.muted',sfx.isMuted()?'1':'0')}catch{}if(!sfx.isMuted()){sfx.unlock();sfx.play('milestone')}});
+function jumpWithSound(){if(state.dead||state.y!==0)return;jump(state);sfx.play('jump')}
 function syncArena(){const stage=$('stage');const a=arenaFor(portrait.matches,stage.clientWidth||320,stage.clientHeight||340);W=a.width;H=a.height;ground=a.ground;camera=a.camera||0;if(canvas.width!==W)canvas.width=W;if(canvas.height!==H)canvas.height=H;draw()}
 function draw(){
  const night=Math.floor(score(state)/350)%2===1;
@@ -26,11 +33,11 @@ function draw(){
  for(const o of state.obstacles){ctx.fillStyle=fg;const x=Math.round(o.x-camera),y=ground-o.h;ctx.fillRect(x+Math.floor(o.w/2)-2,y,5,o.h);ctx.fillRect(x,y+7,4,Math.max(5,o.h/2));ctx.fillRect(x,y+Math.floor(o.h/2),o.w/2,3);ctx.fillRect(x+o.w-4,y+4,4,Math.max(5,o.h/2));ctx.fillRect(x+o.w/2,y+Math.floor(o.h/2)-3,o.w/2,3)}
 }
 function setMessage(show,text,label){$('message').hidden=!show;$('status').textContent=text;$('play').firstChild.textContent=label+' '}
-function start(){state=fresh();mode='running';acc=0;$('score').textContent=format(0);$('actions').hidden=true;$('jump-pad').hidden=false;$('notice').textContent='';$('hint').textContent='SPACE / TAP TO JUMP';setMessage(false,'','');jump(state)}
-function action(){if(mode==='running')jump(state);else start()}
-function finish(){mode='dead';const n=score(state);if(n>best){best=n;try{localStorage.setItem('dinooo.best',String(n))}catch{}}
+function start(){sfx.unlock();state=fresh();mode='running';acc=0;$('score').textContent=format(0);$('actions').hidden=true;$('jump-pad').hidden=false;$('notice').textContent='';$('hint').textContent='SPACE / TAP TO JUMP';setMessage(false,'','');jumpWithSound()}
+function action(){if(mode==='running'){sfx.unlock();jumpWithSound()}else start()}
+function finish(){mode='dead';sfx.play('hit');const n=score(state);if(n>best){best=n;try{localStorage.setItem('dinooo.best',String(n))}catch{}}
  $('best').textContent=format(best);$('actions').hidden=false;$('jump-pad').hidden=true;$('hint').textContent='EXTINCT AGAIN.';setMessage(true,'EXTINCTION EVENT #'+format(n),'TRY AGAIN');}
-function loop(t){const dt=last?Math.min(.05,(t-last)/1000):0;last=t;if(mode==='running'){acc+=dt;while(acc>=1/120&&mode==='running'){step(state,1/120);acc-=1/120;if(state.dead)finish()}$('score').textContent=format(score(state));draw()}requestAnimationFrame(loop)}
+function loop(t){const dt=last?Math.min(.05,(t-last)/1000):0;last=t;if(mode==='running'){const previousScore=score(state);acc+=dt;while(acc>=1/120&&mode==='running'){step(state,1/120);acc-=1/120;if(state.dead)finish()}if(mode==='running'&&crossedMilestone(previousScore,score(state)))sfx.play('milestone');$('score').textContent=format(score(state));draw()}requestAnimationFrame(loop)}
 document.addEventListener('keydown',e=>{if(!['Space','ArrowUp'].includes(e.code)||e.repeat||e.target.closest('button,a'))return;e.preventDefault();action()});
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;action()});
 $('play').addEventListener('click',()=>{start();canvas.focus({preventScroll:true})});

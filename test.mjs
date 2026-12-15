@@ -1,6 +1,7 @@
 import {fresh,jump,step,score,format} from './core.mjs';
 import {drawDino,poseFor} from './sprite.mjs';
 import {arenaFor} from './layout.mjs';
+import {createSfx,soundPattern,crossedMilestone} from './audio.mjs';
 function suite(api){
  const {fresh,jump,step,score,format}=api;
  const checks=[
@@ -50,6 +51,23 @@ function mobileSuite(arenaFor){const checks=[
 ["desktop dimensions unchanged",()=>JSON.stringify(arenaFor(false,800,400))===JSON.stringify({width:480,height:220,ground:174})],
 ["responsive height increases on tall phones",()=>arenaFor(true,390,600).height>arenaFor(true,390,320).height]
 ];return checks.map(([name,f])=>({name,pass:f()}))}
-const results=[...mobileSuite(arenaFor),...viewportSuite({arenaFor}),...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
+function audioSuite(api){
+ const checks=[
+ ["sound starts only after interaction",()=>{let n=0;let a=api.createSfx(()=>{n++;return null});a.play("jump");return n===0}],
+ ["unsupported audio fails harmlessly",()=>{let a=api.createSfx(()=>null);a.unlock();return a.play("jump")===false}],
+ ["jump rises in pitch",()=>{let x=api.soundPattern("jump");return x[0][1]>x[0][0]}],
+ ["collision falls in pitch",()=>{let x=api.soundPattern("hit");return x[0][1]<x[0][0]}],
+ ["milestone is a short double beep",()=>api.soundPattern("milestone").length===2],
+ ["milestone only at new hundred",()=>api.crossedMilestone(99,100)&&!api.crossedMilestone(100,101)&&!api.crossedMilestone(0,1)&&!api.crossedMilestone(200,0)],
+ ["unknown effect does not play",()=>api.soundPattern("unknown").length===0],
+ ["mute prevents scheduling and can be toggled",()=>{const {factory,events}=fakeAudio();const a=api.createSfx(factory);a.unlock();a.setMuted(true);a.play("jump");if(events.length)return false;a.setMuted(false);return a.play("jump")===true&&events.length===1}],
+ ["master gain cuts active effects when muted",()=>{const f=fakeAudio(),a=api.createSfx(f.factory);a.unlock();a.play("hit");a.setMuted(true);return f.master().gain.value===0}],
+ ["unlocked sound schedules the correct tones",()=>{const f=fakeAudio(),a=api.createSfx(f.factory);a.unlock();a.play("milestone");return f.events.length===2&&f.events[1]>f.events[0]}],
+ ["muted startup does not create audio context",()=>{let n=0;const a=api.createSfx(()=>{n++;return null},true);a.unlock();return n===0&&a.isMuted()}],
+ ["rejected context creation is harmless",()=>{const a=api.createSfx(()=>{throw Error("unsupported")});a.unlock();return !a.play("hit")}]
+ ];return checks.map(([name,f])=>{try{return{name,pass:!!f()}}catch{return{name,pass:false}}});
+ function fakeAudio(){const events=[],gains=[];const param=()=>({value:0,setValueAtTime(v){this.value=v},exponentialRampToValueAtTime(v){this.value=v},cancelScheduledValues(){}});const factory=()=>({state:"running",currentTime:1,destination:{},createGain(){const n={gain:param(),connect(){},disconnect(){}};gains.push(n);return n},createOscillator(){return{frequency:param(),connect(){},disconnect(){},start(t){events.push(t)},stop(){}}}});return{factory,events,master:()=>gains[0]}}
+}
+const results=[...audioSuite({createSfx,soundPattern,crossedMilestone}),...mobileSuite(arenaFor),...viewportSuite({arenaFor}),...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
 for(const r of results)console.log((r.pass?'PASS ':'FAIL ')+r.name);
 if(results.some(r=>!r.pass))process.exitCode=1;
