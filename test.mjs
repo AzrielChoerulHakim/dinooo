@@ -39,8 +39,17 @@ function viewportSuite({arenaFor}){return [
 ["portrait taller arena",()=>arenaFor(true).height>arenaFor(false).height],
 ["desktop unchanged",()=>JSON.stringify(arenaFor(false))===JSON.stringify({width:480,height:220,ground:174})],
 ["portrait jump and ground room",()=>arenaFor(true).ground>190&&arenaFor(true).height-arenaFor(true).ground>=45],
-["portrait warning distance",()=> (arenaFor(true).width-78)/365>=.75]
+["portrait warning distance",()=> (arenaFor(true).width+arenaFor(true).camera-78)/365>=.75]
 ].map(([name,fn])=>({name,pass:fn()}))}
-const results=[...viewportSuite({arenaFor}),...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
+function mobileSuite(arenaFor){const checks=[
+["portrait zooms in further",()=>arenaFor(true,390,460).width===320],
+["tall phones use their available stage",()=>arenaFor(true,390,460).height===Math.round(460*320/390)],
+["short screens keep adequate vertical play space",()=>arenaFor(true,390,120).ground>=120],
+["camera keeps obstacle warning time",()=>{const a=arenaFor(true,390,460);return (a.width+a.camera-78)/365>=.75}],
+["player remains on screen",()=>48-arenaFor(true,390,460).camera>=12],
+["desktop dimensions unchanged",()=>JSON.stringify(arenaFor(false,800,400))===JSON.stringify({width:480,height:220,ground:174})],
+["responsive height increases on tall phones",()=>arenaFor(true,390,600).height>arenaFor(true,390,320).height]
+];return checks.map(([name,f])=>({name,pass:f()}))}
+const results=[...mobileSuite(arenaFor),...viewportSuite({arenaFor}),...suite({fresh,jump,step,score,format}),...gaitSuite(drawDino,poseFor)];
 for(const r of results)console.log((r.pass?'PASS ':'FAIL ')+r.name);
 if(results.some(r=>!r.pass))process.exitCode=1;
